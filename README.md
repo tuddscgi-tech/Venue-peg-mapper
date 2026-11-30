@@ -1,4 +1,4 @@
-# Fishing Venue Mapper — Phase 1 Depth Points
+# Fishing Venue Mapper — Phase 2 Depth Points
 
 Complete GitHub Pages project with the first rebuilt depth-survey component.
 
@@ -8,7 +8,7 @@ Complete GitHub Pages project with the first rebuilt depth-survey component.
 3. Commit the changes.
 4. In GitHub Settings → Pages, deploy from `main` and `/ (root)`.
 
-## Depth points — Phase 1
+## Depth points — Phase 2
 - Toggle **Add depth points** on.
 - Click anywhere on the peg photograph and enter the measurement in feet.
 - Select a point in the list to highlight it.
@@ -18,3 +18,6 @@ Complete GitHub Pages project with the first rebuilt depth-survey component.
 - Points are saved per peg and included in JSON/ZIP venue exports.
 
 This phase does not generate a gradient yet.
+
+
+Phase 2 adds an optional IDW-interpolated depth gradient. Enable the Depth gradient layer. If Water surface polygons exist, the gradient is masked to those polygons; if none exist, it renders over the full image. The gradient is an authoring visualization.
