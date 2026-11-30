@@ -21,3 +21,6 @@ This phase does not generate a gradient yet.
 
 
 Phase 2 adds an optional IDW-interpolated depth gradient. Enable the Depth gradient layer. If Water surface polygons exist, the gradient is masked to those polygons; if none exist, it renders over the full image. The gradient is an authoring visualization.
+
+
+Build version: **0.3.1**. This build adds a visible build badge and a dedicated Depth Gradient ON/OFF button.
