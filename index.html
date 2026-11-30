@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fishing Venue Mapper</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#17212b;background:#eef2f5}
+*{box-sizing:border-box}body{margin:0}header{padding:12px 16px;background:#173b50;color:white;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header small{opacity:.8}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 60px)}
+aside{padding:14px;background:white;border-right:1px solid #d6dee5;overflow:auto}main{padding:14px;min-width:0}
+fieldset{border:1px solid #d6dee5;border-radius:10px;padding:10px;margin:0 0 12px}legend{font-weight:700;padding:0 5px}label{display:block;font-size:13px;margin:7px 0 3px}input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;padding:8px;border:1px solid #bbc8d3;border-radius:7px}input[type=file]{width:100%}input[type=range]{width:100%}
+button{border:0;border-radius:8px;padding:9px 11px;background:#1e607e;color:white;cursor:pointer;margin:3px 2px}button.secondary{background:#e6edf2;color:#183547}button.danger{background:#a73737}button:disabled{opacity:.45;cursor:default}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px}.tools button{margin:0}.tools button.active{background:#d27b21;color:white}
+#mapWrap{position:relative;overflow:auto;background:#263b48;border-radius:12px;min-height:60vh;display:flex;align-items:flex-start;justify-content:flex-start}
+#mapCanvas{display:block;touch-action:none;cursor:crosshair;max-width:none;height:auto;flex:0 0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.map-action-toolbar{position:sticky;bottom:0;z-index:5;background:#eef2f5;padding:6px;border-radius:10px;border:1px solid #cbd6de;box-shadow:0 2px 8px #0002}.map-action-toolbar #finishPoly{background:#167344;font-weight:700}.status{font-size:13px;color:#465765;padding:6px 2px}.row{display:flex;gap:5px;flex-wrap:wrap}.row button{flex:1}.hint{font-size:12px;color:#596b78;line-height:1.45}.featurelist{font-size:13px;max-height:180px;overflow:auto}.featurelist button{display:block;width:100%;text-align:left;background:#f0f4f7;color:#203747;margin:3px 0}.featurelist button.selected{outline:2px solid #1e607e}.pill{display:inline-block;background:#e3eef4;padding:2px 6px;border-radius:12px;font-size:11px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #d6dee5}main{padding:8px}#mapWrap{min-height:38vh;max-height:65vh}#mapCanvas{height:auto}header .row button{font-size:12px;padding:8px}fieldset{margin-bottom:10px}button{min-height:44px}}
+</style><link rel="stylesheet" href="fish-stocks.css"><style>.weight-entry{margin:6px 0}.weight-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.weight-parts label{margin:2px 0}.weight-parts input{padding:6px}.stocks-weights{display:block}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#173b50"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png"><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script></head>
+<body>
+<header><div><h1>Fishing Venue Mapper</h1><small>Map surface, overhead cover, bottom, weed, habitat and obstacles over a peg photograph.</small></div><div class="row"><button id="exportBtn">Export venue ZIP</button><button id="saveBtn" class="secondary">Save project</button><button id="loadBtn" class="secondary">Load project</button></div></header>
+<div class="layout"><aside>
+<fieldset><legend>Venue & peg workspace</legend><label>Venue name</label><input id="venueName" type="text" value="My fishing venue"><label>Current peg</label><select id="pegSelect"></select><div class="row"><button id="newPeg" type="button">+ Add peg</button><button id="deletePeg" class="danger" type="button">Delete peg</button></div><label>Peg name</label><input id="pegName" value="Peg 1"><div class="hint">Each peg has its own photograph and completely independent mapping. Switching pegs saves the current peg data automatically.</div></fieldset>
+<fieldset><legend>1 · Background photo</legend><input type="file" id="photoInput" accept="image/*"><div class="row"><button id="applyPhotoBtn">Refresh / Load Photo into Viewer</button></div><label>Peg photo name</label><div class="hint">The venue name and peg name are managed in the Venue & peg workspace below.</div><div class="hint">Use a photograph from the player's fishing position. Map coordinates are stored relative to the image.</div></fieldset>
+<fieldset><legend>2 · Drawing tool</legend><div class="tools" id="tools">
+<button data-tool="surface" class="active">Surface (water / land)</button><button data-tool="canopy">Overhead / canopy</button><button data-tool="bottom">Bottom</button>
+<button data-tool="weed">Weed</button><button data-tool="habitat">Habitat</button>
+<button data-tool="obstacle">Obstacle</button><button data-tool="erase">Erase</button>
+</div>
+<label>Feature subtype</label><select id="subtype"></select>
+<label>Value / intensity</label><input type="range" min="0" max="100" value="50" id="intensity"><div id="intensityLabel">50</div>
+<label>Weed height (ft) – weed polygons only</label><input type="number" id="weedHeight" value="1" min="0" max="65.62" step="0.1"><div class="hint">Weed height is measured upward from the lakebed. Weed height is recorded as a separate weed feature measurement.</div>
+<label>Feature label</label><input id="featureLabel" type="text" placeholder="Optional label">
+<div class="hint">Tap/click to place polygon vertices. Use the mapping toolbar beneath the photograph to finish or undo points.</div></fieldset>
+<fieldset><legend>3 · Layers</legend><label><input type="checkbox" id="showSurface" checked> Surface (water / land)</label><label><input type="checkbox" id="showCanopy" checked> Overhead / canopy</label><label><input type="checkbox" id="showBottom" checked> Bottom composition</label><label><input type="checkbox" id="showWeed" checked> Weed</label><label><input type="checkbox" id="showHabitat" checked> Habitat</label><label><input type="checkbox" id="showObstacle" checked> Obstacles</label><label><input type="checkbox" id="showLabels" checked> Labels</label><label><input type="checkbox" id="showOverlay" checked> Overlay colours</label></fieldset>
+<fieldset><legend>4 · Features saved</legend><div id="featureList" class="featurelist">No features yet.</div><div class="row"><button id="deleteSelected" class="danger">Delete selected</button><button id="clearAll" class="danger">Clear all</button></div></fieldset>
+<fieldset><legend>Quick guide</legend><div class="hint">1. Upload photo.<br>2. Map surface and canopy, then bottom, weed, habitat and obstacle layers.<br>3. Select tool and subtype.<br>3. Draw polygons by tapping/clicking image.<br>4. Finish polygon.<br>5. Export JSON to use later in the game.</div></fieldset>
+</aside><main>
+<div class="status" id="status">Upload a photograph to begin. Draw polygons over the image to map features.</div>
+<div class="row" id="zoomControls" style="align-items:center;padding:6px 0"><button id="zoomOut" class="secondary" type="button">−</button><label style="margin:0;flex:1">Zoom <input id="zoomSlider" type="range" min="1" max="4" step="0.1" value="1"></label><button id="zoomIn" class="secondary" type="button">+</button><button id="resetZoom" class="secondary" type="button">Reset</button><button id="panToggle" class="secondary" type="button">Pan mode: Off</button></div><div class="row" id="editControls" style="padding:4px 0"><button id="undoAction" class="secondary" type="button">↶ Undo</button><button id="redoAction" class="secondary" type="button">↷ Redo</button><button id="vertexToggle" class="secondary" type="button">Edit vertices: Off</button><button id="snapToggle" class="secondary" type="button">Snap: On</button></div><div id="mapWrap"><canvas id="mapCanvas" width="900" height="600"></canvas></div>
+<div class="row map-action-toolbar" id="mapActionToolbar"><button id="finishPoly">✓ Finish polygon</button><button id="undoPoint" class="secondary">↶ Undo point</button><button id="cancelDrawing" class="danger" type="button">Cancel drawing</button></div>
+<div class="hint" style="padding-top:8px">Map editor only: the colour overlay is for authoring and will not be shown to players unless the game deliberately uses it.</div>
+<details id="fishStocks" class="stocks">
+  <summary class="stocks-heading">
+    <span class="stocks-title">Fish Stocks</span>
+    <span id="stockSummary" class="stocks-count"></span>
+  </summary>
+  <div class="stocks-body">
+    <section aria-labelledby="currentStocksTitle" class="stocks-section">
+      <div class="stocks-toolbar">
+        <h2 id="currentStocksTitle">Current stock estimates</h2>
+        <button id="addSpecies" type="button">Add species</button>
+      </div>
+      <p class="hint">Record which fish are present in this venue or peg and how many you think are there.</p>
+      <form id="speciesEditor" class="stocks-editor" hidden>
+        <h3 tabindex="-1"></h3>
+        <div class="stocks-fields">
+          <div data-species-picker></div>
+          <label>Estimated population<input name="populationEstimate" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required></label>
+          <label>Population estimate confidence<select name="confidence"><option>Confirmed</option><option selected>Estimated</option><option>Speculative</option></select></label>
+        </div>
+        <div class="stocks-fields stocks-weights">
+          <div class="weight-entry"><strong>Minimum known weight</strong><div class="weight-parts"><label>lb<input name="minWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="minWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="minWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
+          <div class="weight-entry"><strong>Maximum known weight</strong><div class="weight-parts"><label>lb<input name="maxWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="maxWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="maxWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
+          <div class="weight-entry"><strong>Average weight</strong><div class="weight-parts"><label>lb<input name="averageWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="averageWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="averageWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
+        </div>
+        <p class="hint">Weights are optional.</p>
+        <details class="stocks-distribution">
+          <summary>Size distribution <span class="hint">· optional</span></summary>
+          <p class="hint">Name each weight band in lb/oz/dr and enter its estimated fish count. You can edit any band, including the suggested carp bands.</p>
+          <div id="weightBands"></div>
+          <div class="stocks-actions">
+            <button id="addWeightBand" class="secondary" type="button">Add weight band</button>
+            <button id="addCarpBands" class="secondary" type="button">Use suggested carp bands</button>
+          </div>
+          <p id="bandSummary" class="hint" aria-live="polite"></p>
+        </details>
+        <label>Notes (optional)<textarea name="notes" rows="2"></textarea></label>
+        <p class="stocks-error" role="alert"></p>
+        <div class="stocks-actions">
+          <button type="submit">Save species</button>
+          <button class="secondary" data-cancel type="button">Cancel</button>
+        </div>
+      </form>
+      <div id="speciesRecords" class="stocks-list"></div>
+    </section>
+    <section aria-labelledby="stockingHistoryTitle" class="stocks-section stocks-history">
+      <div class="stocks-toolbar">
+        <h2 id="stockingHistoryTitle">Stocking History</h2>
+        <button id="addStockingEvent" type="button">Add stocking event</button>
+      </div>
+      <p class="hint">Most recent events first. Stocking records do not change current population estimates.</p>
+      <form id="stockingEditor" class="stocks-editor" hidden>
+        <h3 tabindex="-1"></h3>
+        <div class="stocks-fields">
+          <label>Stocking date<input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+          <div data-species-picker></div>
+          <label>Number stocked<input name="quantity" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required></label>
+        </div>
+        <div class="stocks-fields">
+          <div class="weight-entry"><strong>Average weight at stocking (optional)</strong><div class="weight-parts"><label>lb<input name="averageWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="averageWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="averageWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
+          <label>Source (optional)<input name="source" type="text"></label>
+        </div>
+        <label>Notes (optional)<textarea name="notes" rows="2"></textarea></label>
+        <p class="stocks-error" role="alert"></p>
+        <div class="stocks-actions">
+          <button type="submit">Save stocking event</button>
+          <button class="secondary" data-cancel type="button">Cancel</button>
+        </div>
+      </form>
+      <div id="stockingEvents" class="stocks-list"></div>
+    </section>
+    <p id="stocksFeedback" class="hint" role="status"></p>
+  </div>
+</details>
+<template id="speciesPickerTemplate">
+  <label>Species<select name="speciesChoice" required></select></label>
+  <label hidden>Custom species name<input name="customSpecies" type="text"></label>
+</template>
+<template id="weightBandTemplate">
+  <div class="stocks-band">
+    <label>Weight band<input name="bandLabel" type="text" placeholder="e.g. 2 lb 8 oz – 5 lb" required></label>
+    <label>Estimated fish<input name="bandPopulation" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required></label>
+    <button class="secondary" type="button">Remove band</button>
+  </div>
+</template>
+</main></div>
+<script src="fish-stocks.js"></script>
+<script>
+const canvas=document.getElementById('mapCanvas'),ctx=canvas.getContext('2d'),wrap=document.getElementById('mapWrap');
+const fishStocks=createFishStocks(document.getElementById('fishStocks'));
+let img=null,pendingPhoto=null,tool='surface',points=[],features=[],selected=null,scale=1,zoom=1,panMode=false,panStart=null,baseDisplayWidth=900,vertexMode=false,vertexDrag=null,snapEnabled=true,history=[],future=[],pegs=[],venuePegs=[],currentPegId=null;
+const colors={surface:'#168bb5',canopy:'#56833b',bottom:'#a97948',weed:'#2c9b55',habitat:'#a24dc2',obstacle:'#e74c3c'};
+const subtypeOptions={
+ surface:['Water','Bank / land','Trees','Bushes','Reeds','Shallow margin'],
+ canopy:['Tree canopy','Overhanging branches','Low branches','Dense foliage'],
+ bottom:['Silt','Mud','Gravel','Sand','Clay','Mixed bottom'],
+ weed:['Sparse weed','Moderate weed','Dense weed','Emergent weed','Lily pads'],
+ habitat:['Margin','Open water','Feeding area','Spawning area','Holding area','Predator zone'],
+ obstacle:['Snag','Branch','Rock','Reeds','Other obstacle'],
+ erase:['Erase feature']
+};
+const subtype=document.getElementById('subtype');
+function updateSubtypes(){subtype.innerHTML=(subtypeOptions[tool]||[]).map(x=>`<option>${x}</option>`).join('')}
+updateSubtypes();updateHistoryButtons();
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));points=[];updateSubtypes();setStatus('Tool: '+tool+'. Draw polygon points on the photo.')});
+document.getElementById('intensity').oninput=e=>document.getElementById('intensityLabel').textContent=e.target.value;
+function setStatus(s){document.getElementById('status').textContent=s}
+function snapshot(){return JSON.stringify({features,points,selected})}
+function recordHistory(){history.push(snapshot());if(history.length>60)history.shift();future=[];updateHistoryButtons()}
+function restoreSnapshot(raw){const d=JSON.parse(raw);features=d.features;points=d.points;selected=d.selected;renderList();draw();updateHistoryButtons()}
+function updateHistoryButtons(){document.getElementById('undoAction').disabled=!history.length;document.getElementById('redoAction').disabled=!future.length}
+document.getElementById('undoAction').onclick=()=>{if(!history.length)return;future.push(snapshot());restoreSnapshot(history.pop());setStatus('Undo applied.')};
+document.getElementById('redoAction').onclick=()=>{if(!future.length)return;history.push(snapshot());restoreSnapshot(future.pop());setStatus('Redo applied.')};
+document.getElementById('vertexToggle').onclick=()=>{vertexMode=!vertexMode;document.getElementById('vertexToggle').textContent='Edit vertices: '+(vertexMode?'On':'Off');setStatus(vertexMode?'Vertex editing: select a polygon then drag a corner.':'Vertex editing off.')};
+document.getElementById('snapToggle').onclick=()=>{snapEnabled=!snapEnabled;document.getElementById('snapToggle').textContent='Snap: '+(snapEnabled?'On':'Off')};
+function resizeCanvas(){if(!img){canvas.width=900;canvas.height=600;draw();applyZoom();return}canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;draw();applyZoom()}
+function applyZoom(){const avail=Math.max(240,wrap.clientWidth-4);baseDisplayWidth=img?Math.min(img.naturalWidth,avail):avail;canvas.style.width=(baseDisplayWidth*zoom)+'px';document.getElementById('zoomSlider').value=zoom;}
+document.getElementById('zoomSlider').oninput=e=>{zoom=+e.target.value;applyZoom()};
+document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(4,+(zoom+.2).toFixed(2));applyZoom()};
+document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(1,+(zoom-.2).toFixed(2));applyZoom()};
+document.getElementById('resetZoom').onclick=()=>{zoom=1;panMode=false;document.getElementById('panToggle').textContent='Pan mode: Off';applyZoom();wrap.scrollTo({left:0,top:0});canvas.style.cursor='crosshair'};
+document.getElementById('panToggle').onclick=()=>{panMode=!panMode;document.getElementById('panToggle').textContent='Pan mode: '+(panMode?'On':'Off');canvas.style.cursor=panMode?'grab':'crosshair';setStatus(panMode?'Pan mode: drag the photo to move around.':'Drawing mode: tap to place polygon points.')};
+window.addEventListener('resize',()=>{if(zoom===1)applyZoom()});
+document.getElementById('photoInput').onchange=e=>{pendingPhoto=e.target.files[0]||null;if(pendingPhoto)setStatus('Photo selected: '+pendingPhoto.name+' ('+Math.round(pendingPhoto.size/1024)+' KB). Press Refresh / Load Photo into Viewer.');};
+document.getElementById('applyPhotoBtn').onclick=()=>{if(pendingPhoto){const file=pendingPhoto;setStatus('Loading photo into viewer…');const reader=new FileReader();reader.onload=()=>{const newImg=new Image();newImg.onload=()=>{img=newImg;resizeCanvas();setStatus('Photo loaded successfully ('+img.naturalWidth+' × '+img.naturalHeight+'). Select a tool and draw polygons.');};newImg.onerror=()=>setStatus('The file was read, but the image could not be decoded. Try JPG or PNG.');newImg.src=reader.result;};reader.onerror=()=>setStatus('Could not read the selected photo. Try selecting it again.');reader.readAsDataURL(file);pendingPhoto=null;}else if(img){draw();setStatus('Viewer refreshed with the current photo.');}else{setStatus('No photo selected. Choose a photo first.');}};
+function categoryVisible(cat){return document.getElementById('show'+cat[0].toUpperCase()+cat.slice(1)).checked}
+function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);if(img)ctx.drawImage(img,0,0,canvas.width,canvas.height);else{ctx.fillStyle='#334b5b';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='white';ctx.font='22px system-ui';ctx.textAlign='center';ctx.fillText('Upload a lake photograph to map it',canvas.width/2,canvas.height/2)}
+if(document.getElementById('showOverlay').checked){features.forEach(f=>{if(f.category==='depth'||!categoryVisible(f.category))return;drawFeature(f)});}
+if(vertexMode&&selected){const sf=features.find(f=>f.id===selected);if(sf){sf.polygon.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],Math.max(9,canvas.width/100),0,Math.PI*2);ctx.fillStyle='#ffdf33';ctx.strokeStyle='#111';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.fill();ctx.stroke()})}}
+if(points.length){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(3,canvas.width/500);ctx.stroke();points.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],Math.max(5,canvas.width/150),0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill()});}
+}
+function drawFeature(f){ctx.beginPath();f.polygon.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();let col=colors[f.category]||'#fff';
+ctx.fillStyle=col+'55';ctx.strokeStyle=selected===f.id?'#fff':col;ctx.lineWidth=selected===f.id?Math.max(4,canvas.width/300):Math.max(2,canvas.width/500);ctx.fill();ctx.stroke();
+if(document.getElementById('showLabels').checked){const c=centroid(f.polygon);ctx.font=`bold ${Math.max(14,canvas.width/65)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;const txt=f.label||f.subtype;ctx.strokeText(txt,c[0],c[1]);ctx.fillText(txt,c[0],c[1]);}}
+function centroid(poly){return poly.reduce((a,p)=>[a[0]+p[0]/poly.length,a[1]+p[1]/poly.length],[0,0])}
+function canvasPoint(e){const r=canvas.getBoundingClientRect();return clampPoint([(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height])}
+function clampPoint(p){return [Math.max(0,Math.min(canvas.width,p[0])),Math.max(0,Math.min(canvas.height,p[1]))]}
+function clampFeatureVertices(){features.forEach(f=>f.polygon=f.polygon.map(clampPoint));}
+function nearestVertex(point,poly){let best=-1,dist=Infinity;poly.forEach((v,i)=>{const d=Math.hypot(v[0]-point[0],v[1]-point[1]);if(d<dist){dist=d;best=i}});return dist<Math.max(18,canvas.width/90)?best:-1}
+function snapPoint(point,ownFeature,ownIndex){
+ if(!snapEnabled)return point;
+ // Keep the snapping target roughly 30 screen pixels wide, independent of zoom.
+ const displayScale=(baseDisplayWidth*zoom)/canvas.width;
+ const radius=30/Math.max(.01,displayScale);let best=null,bestDist=radius;
+ features.forEach(f=>{if(f.id===ownFeature)return;
+  f.polygon.forEach(v=>{const d=Math.hypot(v[0]-point[0],v[1]-point[1]);if(d<bestDist){bestDist=d;best=[v[0],v[1]]}});
+  // Also snap to the nearest point on an existing polygon edge.
+  for(let i=0;i<f.polygon.length;i++){const a=f.polygon[i],b=f.polygon[(i+1)%f.polygon.length];
+   const dx=b[0]-a[0],dy=b[1]-a[1],len2=dx*dx+dy*dy;if(!len2)continue;
+   const t=Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/len2));
+   const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-point[0],q[1]-point[1]);
+   if(d<bestDist){bestDist=d;best=q}
+  }
+ });
+ if(best){setStatus('Snapped to nearby boundary.');return best;}return point;
+}
+canvas.addEventListener('pointerdown',e=>{if(!img){setStatus('Upload a photo first.');e.preventDefault();return}if(panMode){panStart={x:e.clientX,y:e.clientY,left:wrap.scrollLeft,top:wrap.scrollTop};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault();return}const p=canvasPoint(e);if(vertexMode){let sf=features.find(f=>f.id===selected);if(sf){const vi=nearestVertex(p,sf.polygon);if(vi>=0){recordHistory();vertexDrag={feature:sf,index:vi};canvas.setPointerCapture(e.pointerId);e.preventDefault();setStatus('Dragging vertex. Release to finish.');return}}const hit=features.slice().reverse().find(f=>pointInPoly(p,f.polygon));if(hit){selected=hit.id;renderList();draw();setStatus('Polygon selected. Yellow corners should now be visible; drag a corner to edit.');}else setStatus('Tap inside a polygon to select it, then drag a yellow corner.');e.preventDefault();return}if(tool==='erase'){const f=features.slice().reverse().find(x=>pointInPoly(p,x.polygon));if(f){recordHistory();features=features.filter(x=>x.id!==f.id);selected=null;renderList();draw();setStatus('Feature erased.')}else setStatus('No mapped feature at that point.');e.preventDefault();return}const snapped=clampPoint(snapPoint(p,null,-1));recordHistory();points.push(snapped);draw();setStatus(`Point ${points.length} placed. Tap again to add another; use Finish polygon when you have at least 3.`);e.preventDefault();});
+canvas.addEventListener('pointermove',e=>{if(panStart){wrap.scrollLeft=panStart.left-(e.clientX-panStart.x);wrap.scrollTop=panStart.top-(e.clientY-panStart.y);return}if(vertexDrag){let p=canvasPoint(e);p=snapPoint(p,vertexDrag.feature.id,vertexDrag.index);vertexDrag.feature.polygon[vertexDrag.index]=clampPoint(p);draw()}});
+canvas.addEventListener('pointerup',e=>{if(panStart){panStart=null;canvas.style.cursor='grab'}if(vertexDrag){vertexDrag=null;renderList();draw();setStatus('Vertex moved.')}});
+canvas.addEventListener('pointercancel',()=>{panStart=null;vertexDrag=null;canvas.style.cursor=panMode?'grab':'crosshair'});
+function pointOnPolyEdge(point,poly,tolerance=2){const x=point[0],y=point[1];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],dx=b[0]-a[0],dy=b[1]-a[1],len2=dx*dx+dy*dy;if(!len2){if(Math.hypot(x-a[0],y-a[1])<=tolerance)return true;continue}const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/len2)),q=[a[0]+t*dx,a[1]+t*dy];if(Math.hypot(x-q[0],y-q[1])<=tolerance)return true}return false}
+function pointInPolyInclusive(point,poly,tolerance=2){return pointOnPolyEdge(point,poly,tolerance)||pointInPoly(point,poly)}
+function pointInPoly(point,poly){let x=point[0],y=point[1],inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];let intersect=((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+1e-12)+xi);if(intersect)inside=!inside}return inside}
+function segCross(a,b,c,d){const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0}
+function polygonsOverlap(a,b){for(let i=0;i<a.length;i++){const a1=a[i],a2=a[(i+1)%a.length];for(let j=0;j<b.length;j++){if(segCross(a1,a2,b[j],b[(j+1)%b.length]))return true}}return pointInPoly(a[0],b)||pointInPoly(b[0],a)}
+document.getElementById('finishPoly').onclick=()=>{if(points.length<3){setStatus('A polygon needs at least 3 points.');return}recordHistory();const f={id:'feature_'+Date.now(),category:tool,subtype:subtype.value,polygon:points.map(p=>p.slice()),intensity:+document.getElementById('intensity').value,weed_height_ft:tool==='weed'?Math.max(0,+document.getElementById('weedHeight').value||0):null,label:document.getElementById('featureLabel').value.trim()};features.push(f);points=[];selected=f.id;document.getElementById('featureLabel').value='';renderList();draw();setStatus('Polygon saved: '+f.subtype)};
+document.getElementById('undoPoint').onclick=()=>{if(points.length){recordHistory();points.pop();draw();setStatus('Last drawing point removed.')}};
+document.getElementById('cancelDrawing').onclick=()=>{points=[];draw();setStatus('Current polygon drawing cancelled.');};
+function renderList(){const el=document.getElementById('featureList');if(!features.length){el.textContent='No features yet.';return}el.innerHTML='';features.forEach(f=>{const b=document.createElement('button');b.textContent=`${f.category.toUpperCase()} · ${f.label||f.subtype}`;b.className=f.id===selected?'selected':'';b.onclick=()=>{selected=f.id;renderList();draw()};el.appendChild(b)})}
+document.getElementById('deleteSelected').onclick=()=>{if(selected){recordHistory();features=features.filter(f=>f.id!==selected);selected=null;renderList();draw();setStatus('Selected feature deleted.')}};
+document.getElementById('clearAll').onclick=()=>{if(confirm('Remove all mapped features?')){recordHistory();features=[];points=[];selected=null;renderList();draw()}};
+['showSurface','showCanopy','showBottom','showWeed','showHabitat','showObstacle','showLabels','showOverlay'].forEach(id=>document.getElementById(id).onchange=draw);
+
+function imageDataForCurrent(){if(!img)return null;const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(img,0,0);return c.toDataURL('image/jpeg',.88)}
+function saveCurrentPeg(){if(!currentPegId)return;const peg=venuePegs.find(p=>p.id===currentPegId);if(!peg)return;peg.name=document.getElementById('pegName').value.trim()||peg.name;peg.image=imageDataForCurrent();peg.image_width=canvas.width;peg.image_height=canvas.height;peg.features=JSON.parse(JSON.stringify(features));peg.fishStocks=fishStocks.data;}
+function makePeg(name){return{id:'peg_'+Date.now()+'_'+Math.random().toString(16).slice(2),name,image:null,image_width:900,image_height:600,features:[],fishStocks:null,}}
+function refreshPegSelect(){const sel=document.getElementById('pegSelect');sel.innerHTML='';venuePegs.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o)});sel.value=currentPegId||'';}
+function switchPeg(id){if(!id)return;saveCurrentPeg();const peg=venuePegs.find(p=>p.id===id);if(!peg)return;currentPegId=id;document.getElementById('pegName').value=peg.name;features=JSON.parse(JSON.stringify((peg.features||[]).filter(f=>f.category!=='depth')));points=[];selected=null;fishStocks.load(peg.fishStocks||null);img=null;if(peg.image){const im=new Image();im.onload=()=>{img=im;resizeCanvas();renderList();draw();setStatus('Loaded '+peg.name+' with its independent map and photo.')};im.onerror=()=>setStatus('Peg photo could not be loaded.');im.src=peg.image;}else{canvas.width=peg.image_width||900;canvas.height=peg.image_height||600;draw();applyZoom();renderList();setStatus(peg.name+' selected. Upload its own photo to begin mapping.')}refreshPegSelect();}
+document.getElementById('pegSelect').onchange=e=>switchPeg(e.target.value);
+document.getElementById('newPeg').onclick=()=>{saveCurrentPeg();const name='Peg '+(venuePegs.length+1);const p=makePeg(name);venuePegs.push(p);currentPegId=p.id;features=[];points=[];selected=null;img=null;pendingPhoto=null;document.getElementById('photoInput').value='';document.getElementById('pegName').value=name;fishStocks.load(null);canvas.width=900;canvas.height=600;draw();applyZoom();renderList();refreshPegSelect();setStatus(name+' created. Upload its individual photograph.')};
+document.getElementById('deletePeg').onclick=()=>{if(venuePegs.length<=1){setStatus('A venue must retain at least one peg.');return}if(!confirm('Delete this peg and its mapping?'))return;venuePegs=venuePegs.filter(p=>p.id!==currentPegId);currentPegId=venuePegs[0].id;switchPeg(currentPegId);refreshPegSelect();};
+function venueExport(){saveCurrentPeg();return{format_version:3,venue_name:document.getElementById('venueName').value.trim()||'Unnamed venue',pegs:venuePegs.map(p=>({peg_id:p.id,peg_name:p.name,image:p.image,image_width:p.image_width,image_height:p.image_height,features:p.features,fishStocks:p.fishStocks})),exported_at:new Date().toISOString()}}
+function exportData(){saveCurrentPeg();return venueExport()}
+// Minimal ZIP writer/reader (store method) for portable venue packages.
+function crc32(buf){let c=0xffffffff;for(let i=0;i<buf.length;i++){c^=buf[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
+function u16(n){return[n&255,(n>>>8)&255]}function u32(n){return[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
+function concatBytes(parts){let len=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(len),off=0;parts.forEach(p=>{out.set(p,off);off+=p.length});return out}
+function makeZip(entries){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;entries.forEach(e=>{const name=enc.encode(e.name),data=e.data instanceof Uint8Array?e.data:enc.encode(e.data),crc=crc32(data);const lh=concatBytes([u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name,data]);locals.push(lh);const ch=concatBytes([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]);centrals.push(ch);offset+=lh.length});const cd=concatBytes(centrals),body=concatBytes(locals);return concatBytes([body,cd,u32(0x06054b50),u16(0),u16(0),u16(entries.length),u16(entries.length),u32(cd.length),u32(body.length),u16(0)])}
+function dataUrlBytes(url){const b64=url.split(',')[1]||'',bin=atob(b64),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
+function zipVenue(){saveCurrentPeg();const data=venueExport(),entries=[],manifest=data.pegs.map((p,i)=>{let imagePath=null;if(p.image){imagePath='images/peg_'+(i+1)+'.jpg';entries.push({name:imagePath,data:dataUrlBytes(p.image)});}return{...p,image:imagePath};});data.pegs=manifest;entries.unshift({name:'venue.json',data:JSON.stringify(data,null,2)});const blob=new Blob([makeZip(entries)],{type:'application/zip'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(document.getElementById('venueName').value||'venue').replace(/[^a-z0-9]+/gi,'_').toLowerCase()+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);setStatus('ZIP venue exported with '+venuePegs.length+' peg(s) and separate photo files.')}
+document.getElementById('exportBtn').textContent='Export venue ZIP';document.getElementById('exportBtn').onclick=zipVenue;
+function saveProject(){const data=venueExport();const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='venue_project.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
+document.getElementById('saveBtn').onclick=saveProject;
+function loadVenuePackage(data){if(data.format_version===3&&Array.isArray(data.pegs)){document.getElementById('venueName').value=data.venue_name||'My fishing venue';venuePegs=data.pegs.map(p=>({id:p.peg_id||('peg_'+Date.now()),name:p.peg_name||'Peg',image:p.image||null,image_width:p.image_width||900,image_height:p.image_height||600,features:(p.features||[]).filter(f=>f.category!=='depth'),fishStocks:p.fishStocks||null,gradient:p.gradient||{transition_width_ft:1}}));if(!venuePegs.length)venuePegs=[makePeg('Peg 1')];currentPegId=venuePegs[0].id;refreshPegSelect();switchPeg(currentPegId);setStatus('Venue package loaded: '+venuePegs.length+' peg(s).');return;}alert('This file is not a V4.1 venue package. Older single-map projects are not automatically converted in this build.');}
+function unzipStored(buf){const bytes=new Uint8Array(buf),view=new DataView(buf),decoder=new TextDecoder();let eocd=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65558);i--)if(view.getUint32(i,true)===0x06054b50){eocd=i;break}if(eocd<0)throw Error('ZIP end record missing');let count=view.getUint16(eocd+10,true),pos=view.getUint32(eocd+16,true),files={};for(let k=0;k<count;k++){if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');let method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),nl=view.getUint16(pos+28,true),el=view.getUint16(pos+30,true),cl=view.getUint16(pos+32,true),local=view.getUint32(pos+42,true),name=decoder.decode(bytes.slice(pos+46,pos+46+nl));if(method!==0)throw Error('Unsupported ZIP compression');let ln=view.getUint16(local+26,true),le=view.getUint16(local+28,true),start=local+30+ln+le;files[name]=bytes.slice(start,start+size);pos+=46+nl+el+cl}return files}
+function bytesToDataUrl(bytes){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.slice(i,i+8192));return' data:image/jpeg;base64,'+btoa(bin).trim()}
+function loadZipVenue(files){const raw=files['venue.json'];if(!raw)throw Error('venue.json missing');const data=JSON.parse(new TextDecoder().decode(raw));data.pegs=(data.pegs||[]).map(p=>{if(typeof p.image==='string'&&p.image.startsWith('images/')){const bytes=files[p.image];p.image=bytes?bytesToDataUrl(bytes).trim():null;}return p});loadVenuePackage(data)}
+document.getElementById('loadBtn').onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json,.zip,application/json,application/zip';input.onchange=()=>{const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{if(f.name.toLowerCase().endsWith('.zip'))loadZipVenue(unzipStored(r.result));else loadVenuePackage(JSON.parse(r.result))}catch(err){alert('Could not load venue package: '+(err.message||'unknown error'))}};if(f.name.toLowerCase().endsWith('.zip'))r.readAsArrayBuffer(f);else r.readAsText(f)};input.click()};
+venuePegs=[makePeg('Peg 1')];currentPegId=venuePegs[0].id;refreshPegSelect();document.getElementById('pegName').value='Peg 1';
+draw();applyZoom();
+</script></body></html>
