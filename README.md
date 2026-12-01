@@ -1,15 +1,13 @@
-# Fishing Venue Mapper Build 0.4.2
+# Fishing Venue Mapper — Build 0.4.3
 
-## What's new
-- Venue tab implemented as a separate module with its own data and export/import.
-- Venue name and Venue ID fields, including generated ID.
-- Venue difficulty slider (1-10).
-- UK freshwater species dropdown and stock level slider (1-10).
-- Add/remove fish entries and independent venue JSON export/import.
-- Removed the separate Venue Stocks tab.
-- Peg Mapper module remains separate from Venue tab data and logic.
+## Changes
+- Fixed Venue fish stock display: entries consistently read `stock_level` and support legacy `level` fields when loading.
+- Fish entries now display a visual stock-level bar (1–10).
+- Added presentation-only visual polish to the mapper workspace and Venue tab.
+- Kept the Peg Mapper and Venue modules independent.
 
-## Deployment
-Upload the contents of this folder to the root of the GitHub Pages repository.
+## Upload
+Upload these files directly to the repository root for GitHub Pages:
+`index.html`, `README.md`, `icon-192.png`, `icon-512.png`, `logo.png`, `manifest.json`, and `sw.js`.
 
-Browser testing was not performed; inline JavaScript syntax checks passed.
+Browser testing was not performed as part of this build.

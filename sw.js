@@ -1,4 +1,4 @@
-const CACHE='venue-mapper-build-042-venue-tab';
+const CACHE='venue-mapper-build-043-stock-fix-visuals';
 const FILES=['./','./index.html','./logo.png','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('venue-mapper-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
