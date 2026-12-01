@@ -1,13 +1,12 @@
-# Fishing Venue Mapper — Build 0.4.0
+# Fishing Venue Mapper — Build 0.4.1
 
-**Tab foundation build.** This build adds top-level navigation for Peg Mapper, Venue, and Venue Stocks.
+This build removes the old multi-peg management interface and replaces it with two text fields in the Peg Mapper: Venue ID and Peg ID.
 
-- Peg Mapper: existing Phase 2 mapping workspace retained in place; peg-management and mapper logic were not intentionally changed.
-- Venue: placeholder tab only.
-- Venue Stocks: placeholder tab only.
-- No venue/stock data logic, migration, or new export architecture is included yet.
-- Visible build number: 0.4.0.
+- The Peg Mapper is a standalone mapping workspace with its own JSON and ZIP export/import (JSON import).
+- The Venue and Venue Stocks tabs remain independent placeholders for later development. No runtime data/code connection is provided between tabs.
+- Logo and app icons updated.
+- Depth points and mapping features remain in the Peg Mapper workspace.
 
-Upload the files in this ZIP to the root of the GitHub Pages repository.
+Deploy the contents of this folder to the root of the GitHub Pages repository.
 
-Browser testing was not performed in this build environment. JavaScript syntax checks were performed.
+Source-checked with JavaScript syntax validation. Not browser-tested.

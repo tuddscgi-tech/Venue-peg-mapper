@@ -4,7 +4,7 @@
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#17212b;background:#eef2f5}
 *{box-sizing:border-box}body{margin:0}header{padding:12px 16px;background:#173b50;color:white;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-header h1{font-size:18px;margin:0}header small{opacity:.8}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 60px)}
+header h1{font-size:18px;margin:0}.brand{display:flex;align-items:center;gap:12px}.brand img{width:58px;height:58px;object-fit:contain;border-radius:10px}header small{opacity:.8}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 60px)}
 aside{padding:14px;background:white;border-right:1px solid #d6dee5;overflow:auto}main{padding:14px;min-width:0}
 fieldset{border:1px solid #d6dee5;border-radius:10px;padding:10px;margin:0 0 12px}legend{font-weight:700;padding:0 5px}label{display:block;font-size:13px;margin:7px 0 3px}input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;padding:8px;border:1px solid #bbc8d3;border-radius:7px}input[type=file]{width:100%}input[type=range]{width:100%}
 button{border:0;border-radius:8px;padding:9px 11px;background:#1e607e;color:white;cursor:pointer;margin:3px 2px}button.secondary{background:#e6edf2;color:#183547}button.danger{background:#a73737}button:disabled{opacity:.45;cursor:default}
@@ -19,17 +19,17 @@ button{border:0;border-radius:8px;padding:9px 11px;background:#1e607e;color:whit
 .app-tab.active{background:#173b50;color:#fff}
 .app-panel{display:none}.app-panel.active{display:block}
 .placeholder-panel{padding:22px;margin:18px;background:white;border:1px solid #d6dee5;border-radius:12px;min-height:40vh}
-</style><link rel="stylesheet" href="fish-stocks.css"><style>.weight-entry{margin:6px 0}.weight-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.weight-parts label{margin:2px 0}.weight-parts input{padding:6px}.stocks-weights{display:block}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#173b50"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png"><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script></head>
+</style><style>.weight-entry{margin:6px 0}.weight-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.weight-parts label{margin:2px 0}.weight-parts input{padding:6px}.stocks-weights{display:block}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#173b50"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png"><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script></head>
 <body>
-<header><div><h1>Fishing Venue Mapper</h1><small>Build 0.4.0 · Tab foundation</small></div><div class="row"><button id="exportBtn">Export venue ZIP</button><button id="saveBtn" class="secondary">Save project</button><button id="loadBtn" class="secondary">Load project</button></div></header>
+<header><div class="brand"><img src="logo.png" alt="Fishing Venue Mapper logo"><div><h1>Fishing Venue Mapper</h1><small>Build 0.4.1 · Independent peg mapper</small></div></div><div class="row"><button id="exportBtn">Export peg ZIP</button><button id="saveBtn" class="secondary">Save peg JSON</button><button id="loadBtn" class="secondary">Load peg project</button></div></header>
 <nav class="app-tabs" aria-label="Mapper sections">
 <button class="app-tab active" data-panel="mapperPanel">Peg Mapper</button>
 <button class="app-tab" data-panel="venuePanel">Venue</button>
 <button class="app-tab" data-panel="stocksPanel">Venue Stocks</button>
 </nav>
 <section id="mapperPanel" class="app-panel active"><div class="layout"><aside>
-<fieldset><legend>Venue & peg workspace</legend><label>Venue name</label><input id="venueName" type="text" value="My fishing venue"><label>Current peg</label><select id="pegSelect"></select><div class="row"><button id="newPeg" type="button">+ Add peg</button><button id="deletePeg" class="danger" type="button">Delete peg</button></div><label>Peg name</label><input id="pegName" value="Peg 1"><div class="hint">Each peg has its own photograph and completely independent mapping. Switching pegs saves the current peg data automatically.</div></fieldset>
-<fieldset><legend>1 · Background photo</legend><input type="file" id="photoInput" accept="image/*"><div class="row"><button id="applyPhotoBtn">Refresh / Load Photo into Viewer</button></div><label>Peg photo name</label><div class="hint">The venue name and peg name are managed in the Venue & peg workspace below.</div><div class="hint">Use a photograph from the player's fishing position. Map coordinates are stored relative to the image.</div></fieldset>
+<fieldset><legend>Peg identification</legend><label>Venue ID</label><input id="venueId" type="text" placeholder="Enter venue ID"><label>Peg ID</label><input id="pegId" type="text" placeholder="Enter peg ID"><div class="hint">Identifiers are metadata only. This mapper does not communicate with the Venue or Venue Stocks tabs.</div></fieldset>
+<fieldset><legend>1 · Background photo</legend><input type="file" id="photoInput" accept="image/*"><div class="row"><button id="applyPhotoBtn">Refresh / Load Photo into Viewer</button></div><div class="hint">Mapping coordinates are stored relative to this peg photograph.</div><div class="hint">Use a photograph from the player's fishing position. Map coordinates are stored relative to the image.</div></fieldset>
 <fieldset><legend>2 · Drawing tool</legend><div class="tools" id="tools">
 <button data-tool="surface" class="active">Surface (water / land)</button><button data-tool="canopy">Overhead / canopy</button><button data-tool="bottom">Bottom</button>
 <button data-tool="weed">Weed</button><button data-tool="habitat">Habitat</button>
@@ -49,99 +49,16 @@ button{border:0;border-radius:8px;padding:9px 11px;background:#1e607e;color:whit
 <div class="row" id="zoomControls" style="align-items:center;padding:6px 0"><button id="zoomOut" class="secondary" type="button">−</button><label style="margin:0;flex:1">Zoom <input id="zoomSlider" type="range" min="1" max="4" step="0.1" value="1"></label><button id="zoomIn" class="secondary" type="button">+</button><button id="resetZoom" class="secondary" type="button">Reset</button><button id="panToggle" class="secondary" type="button">Pan mode: Off</button></div><div class="row" id="editControls" style="padding:4px 0"><button id="undoAction" class="secondary" type="button">↶ Undo</button><button id="redoAction" class="secondary" type="button">↷ Redo</button><button id="vertexToggle" class="secondary" type="button">Edit vertices: Off</button><button id="snapToggle" class="secondary" type="button">Snap: On</button></div><div id="mapWrap"><canvas id="mapCanvas" width="900" height="600"></canvas></div>
 <div class="row map-action-toolbar" id="mapActionToolbar"><button id="finishPoly">✓ Finish polygon</button><button id="undoPoint" class="secondary">↶ Undo point</button><button id="cancelDrawing" class="danger" type="button">Cancel drawing</button></div>
 <div class="hint" style="padding-top:8px">Map editor only: the colour overlay is for authoring and will not be shown to players unless the game deliberately uses it.</div>
-<details id="fishStocks" class="stocks">
-  <summary class="stocks-heading">
-    <span class="stocks-title">Fish Stocks</span>
-    <span id="stockSummary" class="stocks-count"></span>
-  </summary>
-  <div class="stocks-body">
-    <section aria-labelledby="currentStocksTitle" class="stocks-section">
-      <div class="stocks-toolbar">
-        <h2 id="currentStocksTitle">Current stock estimates</h2>
-        <button id="addSpecies" type="button">Add species</button>
-      </div>
-      <p class="hint">Record which fish are present in this venue or peg and how many you think are there.</p>
-      <form id="speciesEditor" class="stocks-editor" hidden>
-        <h3 tabindex="-1"></h3>
-        <div class="stocks-fields">
-          <div data-species-picker></div>
-          <label>Estimated population<input name="populationEstimate" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required></label>
-          <label>Population estimate confidence<select name="confidence"><option>Confirmed</option><option selected>Estimated</option><option>Speculative</option></select></label>
-        </div>
-        <div class="stocks-fields stocks-weights">
-          <div class="weight-entry"><strong>Minimum known weight</strong><div class="weight-parts"><label>lb<input name="minWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="minWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="minWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
-          <div class="weight-entry"><strong>Maximum known weight</strong><div class="weight-parts"><label>lb<input name="maxWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="maxWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="maxWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
-          <div class="weight-entry"><strong>Average weight</strong><div class="weight-parts"><label>lb<input name="averageWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="averageWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="averageWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
-        </div>
-        <p class="hint">Weights are optional.</p>
-        <details class="stocks-distribution">
-          <summary>Size distribution <span class="hint">· optional</span></summary>
-          <p class="hint">Name each weight band in lb/oz/dr and enter its estimated fish count. You can edit any band, including the suggested carp bands.</p>
-          <div id="weightBands"></div>
-          <div class="stocks-actions">
-            <button id="addWeightBand" class="secondary" type="button">Add weight band</button>
-            <button id="addCarpBands" class="secondary" type="button">Use suggested carp bands</button>
-          </div>
-          <p id="bandSummary" class="hint" aria-live="polite"></p>
-        </details>
-        <label>Notes (optional)<textarea name="notes" rows="2"></textarea></label>
-        <p class="stocks-error" role="alert"></p>
-        <div class="stocks-actions">
-          <button type="submit">Save species</button>
-          <button class="secondary" data-cancel type="button">Cancel</button>
-        </div>
-      </form>
-      <div id="speciesRecords" class="stocks-list"></div>
-    </section>
-    <section aria-labelledby="stockingHistoryTitle" class="stocks-section stocks-history">
-      <div class="stocks-toolbar">
-        <h2 id="stockingHistoryTitle">Stocking History</h2>
-        <button id="addStockingEvent" type="button">Add stocking event</button>
-      </div>
-      <p class="hint">Most recent events first. Stocking records do not change current population estimates.</p>
-      <form id="stockingEditor" class="stocks-editor" hidden>
-        <h3 tabindex="-1"></h3>
-        <div class="stocks-fields">
-          <label>Stocking date<input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
-          <div data-species-picker></div>
-          <label>Number stocked<input name="quantity" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required></label>
-        </div>
-        <div class="stocks-fields">
-          <div class="weight-entry"><strong>Average weight at stocking (optional)</strong><div class="weight-parts"><label>lb<input name="averageWeightLb" type="number" inputmode="numeric" min="0" step="1"></label><label>oz<input name="averageWeightOz" type="number" inputmode="numeric" min="0" max="15" step="1"></label><label>dr<input name="averageWeightDr" type="number" inputmode="numeric" min="0" max="15" step="1"></label></div></div>
-          <label>Source (optional)<input name="source" type="text"></label>
-        </div>
-        <label>Notes (optional)<textarea name="notes" rows="2"></textarea></label>
-        <p class="stocks-error" role="alert"></p>
-        <div class="stocks-actions">
-          <button type="submit">Save stocking event</button>
-          <button class="secondary" data-cancel type="button">Cancel</button>
-        </div>
-      </form>
-      <div id="stockingEvents" class="stocks-list"></div>
-    </section>
-    <p id="stocksFeedback" class="hint" role="status"></p>
-  </div>
-</details>
-<template id="speciesPickerTemplate">
-  <label>Species<select name="speciesChoice" required></select></label>
-  <label hidden>Custom species name<input name="customSpecies" type="text"></label>
-</template>
-<template id="weightBandTemplate">
-  <div class="stocks-band">
-    <label>Weight band<input name="bandLabel" type="text" placeholder="e.g. 2 lb 8 oz – 5 lb" required></label>
-    <label>Estimated fish<input name="bandPopulation" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" required></label>
-    <button class="secondary" type="button">Remove band</button>
-  </div>
-</template>
+
 </main></div></section>
-<section id="venuePanel" class="app-panel placeholder-panel"><h2>Venue</h2><p>Reserved for venue identity and shared venue information.</p><p>Build 0.4.0 adds navigation only. Venue data logic will be developed separately.</p></section>
-<section id="stocksPanel" class="app-panel placeholder-panel"><h2>Venue Stocks</h2><p>Reserved for the venue-wide fish stock file.</p><p>Stock management and venue linking will be developed separately.</p></section>
+<section id="venuePanel" class="app-panel placeholder-panel"><h2>Venue</h2><p>Independent Venue module placeholder.</p><p>This tab has its own future code, data and export system.</p></section>
+<section id="stocksPanel" class="app-panel placeholder-panel"><h2>Venue Stocks</h2><p>Independent Venue Stocks module placeholder.</p><p>This tab has its own future code, data and export system. No tab communicates with another.</p></section>
 <script>document.querySelectorAll('.app-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.app-tab').forEach(t=>t.classList.toggle('active',t===tab));document.querySelectorAll('.app-panel').forEach(p=>p.classList.toggle('active',p.id===tab.dataset.panel));}));</script>
-<script src="fish-stocks.js"></script>
+
 <script>
 const canvas=document.getElementById('mapCanvas'),ctx=canvas.getContext('2d'),wrap=document.getElementById('mapWrap');
-const fishStocks=createFishStocks(document.getElementById('fishStocks'));
-let img=null,pendingPhoto=null,tool='surface',points=[],features=[],selected=null,depthPoints=[],selectedDepthPoint=null,depthMode=false,depthDrag=null,scale=1,zoom=1,panMode=false,panStart=null,baseDisplayWidth=900,vertexMode=false,vertexDrag=null,snapEnabled=true,history=[],future=[],pegs=[],venuePegs=[],currentPegId=null;
+
+let img=null,pendingPhoto=null,tool='surface',points=[],features=[],selected=null,depthPoints=[],selectedDepthPoint=null,depthMode=false,depthDrag=null,scale=1,zoom=1,panMode=false,panStart=null,baseDisplayWidth=900,vertexMode=false,vertexDrag=null,snapEnabled=true,history=[],future=[];
 const colors={surface:'#168bb5',canopy:'#56833b',bottom:'#a97948',weed:'#2c9b55',habitat:'#a24dc2',obstacle:'#e74c3c'};
 const subtypeOptions={
  surface:['Water','Bank / land','Trees','Bushes','Reeds','Shallow margin'],
@@ -245,30 +162,12 @@ document.getElementById('clearAll').onclick=()=>{if(confirm('Remove all mapped f
 ['showSurface','showCanopy','showBottom','showWeed','showHabitat','showObstacle','showLabels','showOverlay','showDepthGradient'].forEach(id=>document.getElementById(id).onchange=draw);
 
 function imageDataForCurrent(){if(!img)return null;const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(img,0,0);return c.toDataURL('image/jpeg',.88)}
-function saveCurrentPeg(){if(!currentPegId)return;const peg=venuePegs.find(p=>p.id===currentPegId);if(!peg)return;peg.name=document.getElementById('pegName').value.trim()||peg.name;peg.image=imageDataForCurrent();peg.image_width=canvas.width;peg.image_height=canvas.height;peg.features=JSON.parse(JSON.stringify(features));peg.depthPoints=JSON.parse(JSON.stringify(depthPoints));peg.fishStocks=fishStocks.data;}
-function makePeg(name){return{id:'peg_'+Date.now()+'_'+Math.random().toString(16).slice(2),name,image:null,image_width:900,image_height:600,features:[],depthPoints:[],fishStocks:null,}}
-function refreshPegSelect(){const sel=document.getElementById('pegSelect');sel.innerHTML='';venuePegs.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o)});sel.value=currentPegId||'';}
-function switchPeg(id){if(!id)return;saveCurrentPeg();const peg=venuePegs.find(p=>p.id===id);if(!peg)return;currentPegId=id;document.getElementById('pegName').value=peg.name;features=JSON.parse(JSON.stringify((peg.features||[]).filter(f=>f.category!=='depth')));depthPoints=JSON.parse(JSON.stringify(peg.depthPoints||[]));selectedDepthPoint=null;renderDepthPoints();points=[];selected=null;fishStocks.load(peg.fishStocks||null);img=null;if(peg.image){const im=new Image();im.onload=()=>{img=im;resizeCanvas();renderList();draw();setStatus('Loaded '+peg.name+' with its independent map and photo.')};im.onerror=()=>setStatus('Peg photo could not be loaded.');im.src=peg.image;}else{canvas.width=peg.image_width||900;canvas.height=peg.image_height||600;draw();applyZoom();renderList();setStatus(peg.name+' selected. Upload its own photo to begin mapping.')}refreshPegSelect();}
-document.getElementById('pegSelect').onchange=e=>switchPeg(e.target.value);
-document.getElementById('newPeg').onclick=()=>{saveCurrentPeg();const name='Peg '+(venuePegs.length+1);const p=makePeg(name);venuePegs.push(p);currentPegId=p.id;features=[];depthPoints=[];selectedDepthPoint=null;renderDepthPoints();points=[];selected=null;img=null;pendingPhoto=null;document.getElementById('photoInput').value='';document.getElementById('pegName').value=name;fishStocks.load(null);canvas.width=900;canvas.height=600;draw();applyZoom();renderList();refreshPegSelect();setStatus(name+' created. Upload its individual photograph.')};
-document.getElementById('deletePeg').onclick=()=>{if(venuePegs.length<=1){setStatus('A venue must retain at least one peg.');return}if(!confirm('Delete this peg and its mapping?'))return;venuePegs=venuePegs.filter(p=>p.id!==currentPegId);currentPegId=venuePegs[0].id;switchPeg(currentPegId);refreshPegSelect();};
-function venueExport(){saveCurrentPeg();return{format_version:3,venue_name:document.getElementById('venueName').value.trim()||'Unnamed venue',pegs:venuePegs.map(p=>({peg_id:p.id,peg_name:p.name,image:p.image,image_width:p.image_width,image_height:p.image_height,features:p.features,depthPoints:p.depthPoints||[],fishStocks:p.fishStocks})),exported_at:new Date().toISOString()}}
-function exportData(){saveCurrentPeg();return venueExport()}
-// Minimal ZIP writer/reader (store method) for portable venue packages.
-function crc32(buf){let c=0xffffffff;for(let i=0;i<buf.length;i++){c^=buf[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
-function u16(n){return[n&255,(n>>>8)&255]}function u32(n){return[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
-function concatBytes(parts){let len=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(len),off=0;parts.forEach(p=>{out.set(p,off);off+=p.length});return out}
-function makeZip(entries){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;entries.forEach(e=>{const name=enc.encode(e.name),data=e.data instanceof Uint8Array?e.data:enc.encode(e.data),crc=crc32(data);const lh=concatBytes([u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name,data]);locals.push(lh);const ch=concatBytes([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]);centrals.push(ch);offset+=lh.length});const cd=concatBytes(centrals),body=concatBytes(locals);return concatBytes([body,cd,u32(0x06054b50),u16(0),u16(0),u16(entries.length),u16(entries.length),u32(cd.length),u32(body.length),u16(0)])}
-function dataUrlBytes(url){const b64=url.split(',')[1]||'',bin=atob(b64),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
-function zipVenue(){saveCurrentPeg();const data=venueExport(),entries=[],manifest=data.pegs.map((p,i)=>{let imagePath=null;if(p.image){imagePath='images/peg_'+(i+1)+'.jpg';entries.push({name:imagePath,data:dataUrlBytes(p.image)});}return{...p,image:imagePath};});data.pegs=manifest;entries.unshift({name:'venue.json',data:JSON.stringify(data,null,2)});const blob=new Blob([makeZip(entries)],{type:'application/zip'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(document.getElementById('venueName').value||'venue').replace(/[^a-z0-9]+/gi,'_').toLowerCase()+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);setStatus('ZIP venue exported with '+venuePegs.length+' peg(s) and separate photo files.')}
-document.getElementById('exportBtn').textContent='Export venue ZIP';document.getElementById('exportBtn').onclick=zipVenue;
-function saveProject(){const data=venueExport();const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='venue_project.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
-document.getElementById('saveBtn').onclick=saveProject;
-function loadVenuePackage(data){if(data.format_version===3&&Array.isArray(data.pegs)){document.getElementById('venueName').value=data.venue_name||'My fishing venue';venuePegs=data.pegs.map(p=>({id:p.peg_id||('peg_'+Date.now()),name:p.peg_name||'Peg',image:p.image||null,image_width:p.image_width||900,image_height:p.image_height||600,features:(p.features||[]).filter(f=>f.category!=='depth'),depthPoints:p.depthPoints||[],fishStocks:p.fishStocks||null,gradient:p.gradient||{transition_width_ft:1}}));if(!venuePegs.length)venuePegs=[makePeg('Peg 1')];currentPegId=venuePegs[0].id;refreshPegSelect();switchPeg(currentPegId);setStatus('Venue package loaded: '+venuePegs.length+' peg(s).');return;}alert('This file is not a V4.1 venue package. Older single-map projects are not automatically converted in this build.');}
-function unzipStored(buf){const bytes=new Uint8Array(buf),view=new DataView(buf),decoder=new TextDecoder();let eocd=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65558);i--)if(view.getUint32(i,true)===0x06054b50){eocd=i;break}if(eocd<0)throw Error('ZIP end record missing');let count=view.getUint16(eocd+10,true),pos=view.getUint32(eocd+16,true),files={};for(let k=0;k<count;k++){if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');let method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),nl=view.getUint16(pos+28,true),el=view.getUint16(pos+30,true),cl=view.getUint16(pos+32,true),local=view.getUint32(pos+42,true),name=decoder.decode(bytes.slice(pos+46,pos+46+nl));if(method!==0)throw Error('Unsupported ZIP compression');let ln=view.getUint16(local+26,true),le=view.getUint16(local+28,true),start=local+30+ln+le;files[name]=bytes.slice(start,start+size);pos+=46+nl+el+cl}return files}
-function bytesToDataUrl(bytes){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.slice(i,i+8192));return' data:image/jpeg;base64,'+btoa(bin).trim()}
-function loadZipVenue(files){const raw=files['venue.json'];if(!raw)throw Error('venue.json missing');const data=JSON.parse(new TextDecoder().decode(raw));data.pegs=(data.pegs||[]).map(p=>{if(typeof p.image==='string'&&p.image.startsWith('images/')){const bytes=files[p.image];p.image=bytes?bytesToDataUrl(bytes).trim():null;}return p});loadVenuePackage(data)}
-document.getElementById('loadBtn').onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json,.zip,application/json,application/zip';input.onchange=()=>{const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{if(f.name.toLowerCase().endsWith('.zip'))loadZipVenue(unzipStored(r.result));else loadVenuePackage(JSON.parse(r.result))}catch(err){alert('Could not load venue package: '+(err.message||'unknown error'))}};if(f.name.toLowerCase().endsWith('.zip'))r.readAsArrayBuffer(f);else r.readAsText(f)};input.click()};
-venuePegs=[makePeg('Peg 1')];currentPegId=venuePegs[0].id;refreshPegSelect();document.getElementById('pegName').value='Peg 1';
+function pegExport(){return{schema_version:"1.0",build:"0.4.1",venue_id:document.getElementById('venueId').value.trim(),peg_id:document.getElementById('pegId').value.trim(),image_width:canvas.width,image_height:canvas.height,image:imageDataForCurrent(),features:JSON.parse(JSON.stringify(features)),depth_points:JSON.parse(JSON.stringify(depthPoints)),exported_at:new Date().toISOString()}}
+function exportJSON(){const data=pegExport();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(data.peg_id||'peg')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);setStatus('Peg JSON exported.')}
+document.getElementById('saveBtn').onclick=exportJSON;
+function zipPeg(){const data=pegExport(),entries=[{name:'peg.json',data:JSON.stringify({...data,image:data.image?'images/peg.jpg':null},null,2)}];if(data.image)entries.push({name:'images/peg.jpg',data:dataUrlBytes(data.image)});const blob=new Blob([makeZip(entries)],{type:'application/zip'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(data.peg_id||'peg')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);setStatus('Independent peg ZIP exported.')}
+document.getElementById('exportBtn').onclick=zipPeg;
+function loadPeg(data){document.getElementById('venueId').value=data.venue_id||'';document.getElementById('pegId').value=data.peg_id||'';features=JSON.parse(JSON.stringify(data.features||[]));depthPoints=JSON.parse(JSON.stringify(data.depth_points||data.depthPoints||[]));renderDepthPoints();points=[];selected=null;img=null;if(data.image){const im=new Image();im.onload=()=>{img=im;canvas.width=data.image_width||im.naturalWidth;canvas.height=data.image_height||im.naturalHeight;draw();applyZoom();renderList();setStatus('Peg project loaded.')};im.src=data.image}else{canvas.width=data.image_width||900;canvas.height=data.image_height||600;draw();applyZoom();renderList();setStatus('Peg project loaded.')}}
+document.getElementById('loadBtn').onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=()=>{const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{loadPeg(JSON.parse(r.result))}catch(err){alert('Could not load peg project: '+err.message)}};r.readAsText(f)};input.click()};
 draw();applyZoom();
 </script></body></html>
