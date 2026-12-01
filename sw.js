@@ -1,4 +1,4 @@
-const CACHE='venue-mapper-build-049-engine-compatibility';
+const CACHE='venue-mapper-build-0411-editable-species-ids';
 const FILES=['./','./index.html','./logo.png','./manifest.json','./icon-192.png','./icon-512.png','./water-reeds-backdrop.jpg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('venue-mapper-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
