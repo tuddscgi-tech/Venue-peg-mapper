@@ -1,13 +1,14 @@
-# Fishing Venue Mapper — Build 0.4.3
+# Fishing Venue Mapper — Build 0.4.5
 
-## Changes
-- Fixed Venue fish stock display: entries consistently read `stock_level` and support legacy `level` fields when loading.
-- Fish entries now display a visual stock-level bar (1–10).
-- Added presentation-only visual polish to the mapper workspace and Venue tab.
-- Kept the Peg Mapper and Venue modules independent.
+## Stabilisation changes
+- Retained the fish-stock card layout fix: Remove button remains separate from fish information.
+- Retained the water-and-reeds photographic backdrop behind the UI.
+- Peg ZIP export now exports the peg photo as JPEG at quality 85, with the longest dimension capped at 1920 pixels.
+- Exported feature polygon and depth-point coordinates are scaled consistently with the resized image.
+- ZIP contains `peg.json` and `images/peg.jpg` when a photo is present. The JSON references the image file.
+- Tabs remain independent. No new mapper features added.
 
 ## Upload
-Upload these files directly to the repository root for GitHub Pages:
-`index.html`, `README.md`, `icon-192.png`, `icon-512.png`, `logo.png`, `manifest.json`, and `sw.js`.
+Upload the contents of this ZIP directly into the repository root on GitHub Pages (not the enclosing folder).
 
-Browser testing was not performed as part of this build.
+Browser testing was not performed. The JavaScript syntax and ZIP package structure were checked.
