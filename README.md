@@ -1,5 +1,5 @@
-# Fishing Venue Mapper Build 0.4.11
+# Fishing Venue Mapper Build 0.4.9
 
-Targeted Species ID UI update. Species profiles now include editable Species ID fields, IDs persist in profile save/import/export, and Venue Fish Stocks entries include editable Species ID fields. Export schemas include species_id and display_name for stock entries. Existing peg mapping and preference controls are retained.
+Engine compatibility export update. Venue stock exports now use validated stable species IDs and retain display names separately. Legacy species-name entries remain loadable and are converted where reliably recognized. Unknown species or missing venue IDs block export with a clear error. Peg environmental mapping and depth export functions are unchanged.
 
 Upload the extracted contents to the repository root, replacing existing files.
