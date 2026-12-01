@@ -21,11 +21,11 @@ button{border:0;border-radius:8px;padding:9px 11px;background:#1e607e;color:whit
 .placeholder-panel{padding:22px;margin:18px;background:white;border:1px solid #d6dee5;border-radius:12px;min-height:40vh}
 </style><style>.weight-entry{margin:6px 0}.weight-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.weight-parts label{margin:2px 0}.weight-parts input{padding:6px}.stocks-weights{display:block}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#173b50"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png"><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script></head>
 <body>
-<header><div class="brand"><img src="logo.png" alt="Fishing Venue Mapper logo"><div><h1>Fishing Venue Mapper</h1><small>Build 0.4.1 · Independent peg mapper</small></div></div><div class="row"><button id="exportBtn">Export peg ZIP</button><button id="saveBtn" class="secondary">Save peg JSON</button><button id="loadBtn" class="secondary">Load peg project</button></div></header>
+<header><div class="brand"><img src="logo.png" alt="Fishing Venue Mapper logo"><div><h1>Fishing Venue Mapper</h1><small>Build 0.4.2 · Independent modules</small></div></div><div class="row"><button id="exportBtn">Export peg ZIP</button><button id="saveBtn" class="secondary">Save peg JSON</button><button id="loadBtn" class="secondary">Load peg project</button></div></header>
 <nav class="app-tabs" aria-label="Mapper sections">
 <button class="app-tab active" data-panel="mapperPanel">Peg Mapper</button>
 <button class="app-tab" data-panel="venuePanel">Venue</button>
-<button class="app-tab" data-panel="stocksPanel">Venue Stocks</button>
+
 </nav>
 <section id="mapperPanel" class="app-panel active"><div class="layout"><aside>
 <fieldset><legend>Peg identification</legend><label>Venue ID</label><input id="venueId" type="text" placeholder="Enter venue ID"><label>Peg ID</label><input id="pegId" type="text" placeholder="Enter peg ID"><div class="hint">Identifiers are metadata only. This mapper does not communicate with the Venue or Venue Stocks tabs.</div></fieldset>
@@ -51,9 +51,27 @@ button{border:0;border-radius:8px;padding:9px 11px;background:#1e607e;color:whit
 <div class="hint" style="padding-top:8px">Map editor only: the colour overlay is for authoring and will not be shown to players unless the game deliberately uses it.</div>
 
 </main></div></section>
-<section id="venuePanel" class="app-panel placeholder-panel"><h2>Venue</h2><p>Independent Venue module placeholder.</p><p>This tab has its own future code, data and export system.</p></section>
-<section id="stocksPanel" class="app-panel placeholder-panel"><h2>Venue Stocks</h2><p>Independent Venue Stocks module placeholder.</p><p>This tab has its own future code, data and export system. No tab communicates with another.</p></section>
+<section id="venuePanel" class="app-panel placeholder-panel">
+<h2>Venue Builder</h2><p class="hint">This module is independent of the Peg Mapper. Its data and exports are separate.</p>
+<fieldset><legend>Venue details</legend><label>Venue name</label><input type="text" id="vName" placeholder="Enter venue name"><label>Venue ID</label><div class="row"><input type="text" id="vId" placeholder="Enter or generate venue ID"><button id="vGenerate" type="button">Generate ID</button></div><label>Venue difficulty: <strong id="vDifficultyValue">5 / 10</strong></label><input type="range" id="vDifficulty" min="1" max="10" value="5"><div class="hint">1 = very easy · 10 = exceptionally difficult</div></fieldset>
+<fieldset><legend>Fish stocks</legend><label>UK freshwater species</label><select id="vSpecies"></select><label>Stock level: <strong id="vStockValue">5 / 10</strong></label><input type="range" id="vStockLevel" min="1" max="10" value="5"><button id="vAddFish" type="button">Add fish</button><div id="vStockList" class="featurelist">No species added.</div></fieldset>
+<fieldset><legend>Venue file</legend><div class="row"><button id="vExport" type="button">Export venue JSON</button><button id="vImport" type="button" class="secondary">Load venue file</button><button id="vClear" type="button" class="danger">Clear venue data</button></div><div id="vStatus" class="status">Venue data is managed only within this tab.</div></fieldset>
+</section>
 <script>document.querySelectorAll('.app-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.app-tab').forEach(t=>t.classList.toggle('active',t===tab));document.querySelectorAll('.app-panel').forEach(p=>p.classList.toggle('active',p.id===tab.dataset.panel));}));</script>
+<script>
+(()=>{ // Venue module: intentionally isolated from Peg Mapper code and state.
+const speciesList=['Barbel','Bream','Brown trout','Carp (common)','Carp (mirror)','Carp (leather)','Chub','Crucian carp','Dace','Eel','Grayling','Gudgeon','Ide','Perch','Pike','Roach','Rudd','Salmon','Tench','Wels catfish','Bleak','Minnow','Spined loach','Bullhead','Brook trout','Rainbow trout','Vendace','Whitefish','Zander','Flounder','Herring','Smelt'];
+const $=id=>document.getElementById(id);let stocks=[];const sel=$('vSpecies');speciesList.forEach(n=>{let o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});
+$('vDifficulty').addEventListener('input',()=> $('vDifficultyValue').textContent=$('vDifficulty').value+' / 10');$('vStockLevel').addEventListener('input',()=> $('vStockValue').textContent=$('vStockLevel').value+' / 10');
+$('vGenerate').onclick=()=>{$('vId').value='VENUE_'+crypto.randomUUID().replaceAll('-','').slice(0,10).toUpperCase();$('vStatus').textContent='Venue ID generated.'};
+function render(){const el=$('vStockList');el.innerHTML='';if(!stocks.length){el.textContent='No species added.';return}stocks.forEach((item,i)=>{let row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;padding:8px;background:#f0f4f7;border-radius:8px';let txt=document.createElement('span');txt.textContent=item.species+' · Stock '+item.level+'/10';let b=document.createElement('button');b.className='danger';b.textContent='Remove';b.onclick=()=>{stocks.splice(i,1);render()};row.append(txt,b);el.appendChild(row)})}
+$('vAddFish').onclick=()=>{let name=sel.value;if(stocks.some(x=>x.species===name)){ $('vStatus').textContent=name+' is already on the stock list.';return}stocks.push({species:name,stock_level:Number($('vStockLevel').value)});render();$('vStatus').textContent=name+' added.'};
+function data(){return{schema_version:'1.0',build:'0.4.2',module:'venue',venue_name:$('vName').value.trim(),venue_id:$('vId').value.trim(),difficulty:Number($('vDifficulty').value),fish_stocks:stocks.map(x=>({...x})),exported_at:new Date().toISOString()}}
+$('vExport').onclick=()=>{const d=data();const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(d.venue_id||d.venue_name.replace(/[^a-z0-9]+/gi,'_')||'venue')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('vStatus').textContent='Venue JSON exported.'};
+$('vImport').onclick=()=>{let input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=()=>{let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.module!=='venue')throw new Error('This file is not a Venue module export.');$('vName').value=d.venue_name||'';$('vId').value=d.venue_id||'';$('vDifficulty').value=d.difficulty||5;$('vDifficultyValue').textContent=$('vDifficulty').value+' / 10';stocks=Array.isArray(d.fish_stocks)?d.fish_stocks:[];render();$('vStatus').textContent='Venue file loaded.'}catch(e){alert('Unable to load venue file: '+e.message)}};r.readAsText(f)};input.click()};
+$('vClear').onclick=()=>{if(confirm('Clear all Venue tab data?')){$('vName').value='';$('vId').value='';$('vDifficulty').value=5;$('vDifficultyValue').textContent='5 / 10';stocks=[];render();$('vStatus').textContent='Venue data cleared.'}};
+})();
+</script>
 
 <script>
 const canvas=document.getElementById('mapCanvas'),ctx=canvas.getContext('2d'),wrap=document.getElementById('mapWrap');

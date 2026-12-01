@@ -1,12 +1,15 @@
-# Fishing Venue Mapper — Build 0.4.1
+# Fishing Venue Mapper Build 0.4.2
 
-This build removes the old multi-peg management interface and replaces it with two text fields in the Peg Mapper: Venue ID and Peg ID.
+## What's new
+- Venue tab implemented as a separate module with its own data and export/import.
+- Venue name and Venue ID fields, including generated ID.
+- Venue difficulty slider (1-10).
+- UK freshwater species dropdown and stock level slider (1-10).
+- Add/remove fish entries and independent venue JSON export/import.
+- Removed the separate Venue Stocks tab.
+- Peg Mapper module remains separate from Venue tab data and logic.
 
-- The Peg Mapper is a standalone mapping workspace with its own JSON and ZIP export/import (JSON import).
-- The Venue and Venue Stocks tabs remain independent placeholders for later development. No runtime data/code connection is provided between tabs.
-- Logo and app icons updated.
-- Depth points and mapping features remain in the Peg Mapper workspace.
+## Deployment
+Upload the contents of this folder to the root of the GitHub Pages repository.
 
-Deploy the contents of this folder to the root of the GitHub Pages repository.
-
-Source-checked with JavaScript syntax validation. Not browser-tested.
+Browser testing was not performed; inline JavaScript syntax checks passed.
