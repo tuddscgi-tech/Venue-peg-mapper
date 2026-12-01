@@ -46,10 +46,11 @@ main{background:rgba(235,246,249,.78)}
 @media(max-width:800px){body{background-attachment:scroll;background-position:center top}}
 </style></head>
 <body>
-<header><div class="brand"><img src="logo.png" alt="Fishing Venue Mapper logo"><div><h1>Fishing Venue Mapper</h1><small>Build 0.4.5 · Mapper stabilisation</small></div></div><div class="row"><button id="exportBtn">Export peg ZIP</button><button id="saveBtn" class="secondary">Save peg JSON</button><button id="loadBtn" class="secondary">Load peg project</button></div></header>
+<header><div class="brand"><img src="logo.png" alt="Fishing Venue Mapper logo"><div><h1>Fishing Venue Mapper</h1><small>Build 0.4.7 · Fish Data Builder</small></div></div><div class="row"><button id="exportBtn">Export peg ZIP</button><button id="saveBtn" class="secondary">Save peg JSON</button><button id="loadBtn" class="secondary">Load peg project</button></div></header>
 <nav class="app-tabs" aria-label="Mapper sections">
 <button class="app-tab active" data-panel="mapperPanel">Peg Mapper</button>
 <button class="app-tab" data-panel="venuePanel">Venue</button>
+<button class="app-tab" data-panel="fishPanel">Fish Data Builder</button>
 
 </nav>
 <section id="mapperPanel" class="app-panel active"><div class="layout"><aside>
@@ -82,6 +83,15 @@ main{background:rgba(235,246,249,.78)}
 <fieldset class="visual-field stock-field"><legend>Fish stocks</legend><label>UK freshwater species</label><select id="vSpecies"></select><label>Stock level: <strong id="vStockValue">5 / 10</strong></label><input type="range" id="vStockLevel" min="1" max="10" value="5"><button id="vAddFish" type="button">Add fish</button><div id="vStockList" class="featurelist">No species added.</div></fieldset>
 <fieldset class="visual-field export-field"><legend>Venue file</legend><div class="row"><button id="vExport" type="button">Export venue JSON</button><button id="vImport" type="button" class="secondary">Load venue file</button><button id="vClear" type="button" class="danger">Clear venue data</button></div><div id="vStatus" class="status">Venue data is managed only within this tab.</div></fieldset>
 </section>
+
+<section id="fishPanel" class="app-panel placeholder-panel">
+<div class="venue-hero"><div class="venue-hero-art"><span class="fish-art">🐟</span><span class="water-art"></span></div><div><h2>Fish Data Builder</h2><p>Independent species preference profiles.</p><span class="visual-tag">SPECIES DATA · INDEPENDENT MODULE</span></div></div>
+<fieldset class="visual-field"><legend>Species</legend><label>Species name</label><input id="fSpeciesName" type="text" placeholder="Enter species name"><div class="row"><button id="fSaveSpecies" type="button">Save / Update species</button><button id="fClearForm" type="button" class="secondary">Clear form</button></div><div id="fStatus" class="status">Species profiles are managed independently in this tab.</div></fieldset>
+<div id="fishPreferenceSections"></div>
+<fieldset class="visual-field"><legend>Saved species</legend><div id="fSpeciesList" class="featurelist">No species saved.</div></fieldset>
+<fieldset class="visual-field export-field"><legend>Fish data files</legend><div class="row"><button id="fExportAll" type="button">Export all species</button><button id="fImport" type="button" class="secondary">Import species file</button><button id="fDeleteAll" type="button" class="danger">Delete all profiles</button></div></fieldset>
+</section>
+
 <script>document.querySelectorAll('.app-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.app-tab').forEach(t=>t.classList.toggle('active',t===tab));document.querySelectorAll('.app-panel').forEach(p=>p.classList.toggle('active',p.id===tab.dataset.panel));}));</script>
 <script>
 (()=>{ // Venue module: intentionally isolated from Peg Mapper code and state.
@@ -95,6 +105,31 @@ function data(){return{schema_version:'1.0',build:'0.4.3',module:'venue',venue_n
 $('vExport').onclick=()=>{const d=data();const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(d.venue_id||d.venue_name.replace(/[^a-z0-9]+/gi,'_')||'venue')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('vStatus').textContent='Venue JSON exported.'};
 $('vImport').onclick=()=>{let input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=()=>{let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.module!=='venue')throw new Error('This file is not a Venue module export.');$('vName').value=d.venue_name||'';$('vId').value=d.venue_id||'';$('vDifficulty').value=d.difficulty||5;$('vDifficultyValue').textContent=$('vDifficulty').value+' / 10';stocks=Array.isArray(d.fish_stocks)?d.fish_stocks.map(x=>({...x,stock_level:Number(x.stock_level ?? x.level ?? 5)})):[];render();$('vStatus').textContent='Venue file loaded.'}catch(e){alert('Unable to load venue file: '+e.message)}};r.readAsText(f)};input.click()};
 $('vClear').onclick=()=>{if(confirm('Clear all Venue tab data?')){$('vName').value='';$('vId').value='';$('vDifficulty').value=5;$('vDifficultyValue').textContent='5 / 10';stocks=[];render();$('vStatus').textContent='Venue data cleared.'}};
+})();
+</script>
+
+<script>
+(()=>{ // Fish Data Builder: independent module and state.
+const groups={
+'Water position':['Bottom','Mid-water','Upper-water','Surface'],
+'Depth preference':['Very shallow','Shallow','Medium depth','Deep','Very deep','Depth transitions / drop-offs'],
+'Bottom preference':['Silt','Mud','Clay','Sand','Gravel','Pebbles','Stone / rock','Mixed bottom'],
+'Weed preference':['No weed','Sparse weed','Moderate weed','Dense weed','Emergent weed','Lily pads','Weed edges','Weed openings'],
+'Canopy preference':['Open / no overhead cover','Light overhead cover','Dense overhead cover','Overhanging branches','Shaded water'],
+'Habitat preference':['Margins','Open water','Sheltered areas','Feeding areas','Holding areas','Shallow areas','Deep areas','Channels','Shelves','Drop-offs'],
+'Structure and obstacle preference':['Near snags','Near submerged branches','Near rocks','Near reed beds','Near marginal structure','Near submerged structure','Structure-free areas']};
+const $=id=>document.getElementById(id), profiles=[];let editing=null;
+const sections=$('fishPreferenceSections');
+Object.entries(groups).forEach(([title,items])=>{const fs=document.createElement('fieldset');fs.className='visual-field';const lg=document.createElement('legend');lg.textContent=title;fs.append(lg);items.forEach(item=>{const id='fp_'+item.toLowerCase().replace(/[^a-z0-9]+/g,'_');const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:10px;align-items:center;margin:9px 0';const left=document.createElement('div');const label=document.createElement('label');label.textContent=item;label.style.margin='0';const range=document.createElement('input');range.type='range';range.min=0;range.max=10;range.step=1;range.value=5;range.id=id;range.style.width='100%';left.append(label,range);const num=document.createElement('input');num.type='number';num.min=0;num.max=10;num.step=1;num.value=5;num.setAttribute('aria-label',item+' preference value');num.style.cssText='width:70px';range.addEventListener('input',()=>num.value=range.value);num.addEventListener('input',()=>{let n=Number(num.value);if(Number.isFinite(n)){n=Math.max(0,Math.min(10,Math.round(n)));range.value=n;num.value=n}});row.append(left,num);fs.append(row)});sections.append(fs)});
+function readPrefs(){const o={};Object.values(groups).flat().forEach(item=>{let id='fp_'+item.toLowerCase().replace(/[^a-z0-9]+/g,'_');o[item]=Number($(id).value)});return o}
+function writePrefs(prefs={}){Object.values(groups).flat().forEach(item=>{let id='fp_'+item.toLowerCase().replace(/[^a-z0-9]+/g,'_'),v=Math.max(0,Math.min(10,Number(prefs[item]??5)));$(id).value=v;$(id).parentElement.nextElementSibling.value=v})}
+function resetForm(){editing=null;$('fSpeciesName').value='';writePrefs({});$('fStatus').textContent='Ready to create a species profile.'}
+function render(){const el=$('fSpeciesList');el.innerHTML='';if(!profiles.length){el.textContent='No species saved.';return}profiles.forEach((sp,i)=>{const card=document.createElement('div');card.className='stock-card';const main=document.createElement('div');main.className='stock-card-main';const nm=document.createElement('div');nm.className='stock-card-name';nm.textContent=sp.species;main.append(nm);const desc=document.createElement('div');desc.className='stock-card-level';desc.textContent='Species preference profile';main.append(desc);const btns=document.createElement('div');btns.style.cssText='display:flex;flex-direction:column;gap:5px';const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{editing=i;$('fSpeciesName').value=sp.species;writePrefs(sp.preferences);$('fStatus').textContent='Editing '+sp.species};const del=document.createElement('button');del.className='danger';del.textContent='Remove';del.onclick=()=>{profiles.splice(i,1);if(editing===i)resetForm();render()};btns.append(edit,del);card.append(main,btns);el.append(card)})}
+$('fSaveSpecies').onclick=()=>{const name=$('fSpeciesName').value.trim();if(!name){$('fStatus').textContent='Enter a species name first.';return}const data={species:name,preferences:readPrefs()};if(editing!==null){profiles[editing]=data;$('fStatus').textContent=name+' updated.'}else{const idx=profiles.findIndex(x=>x.species.toLowerCase()===name.toLowerCase());if(idx>=0){profiles[idx]=data;$('fStatus').textContent=name+' updated.'}else{profiles.push(data);$('fStatus').textContent=name+' saved.'}}resetForm();render()};
+$('fClearForm').onclick=resetForm;
+$('fExportAll').onclick=()=>{const data={schema_version:'1.0',build:'0.4.7',module:'fish_data_builder',species_profiles:profiles,exported_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fish_species_data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('fStatus').textContent='Species data exported.'};
+$('fImport').onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=()=>{const file=input.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.module!=='fish_data_builder'||!Array.isArray(d.species_profiles))throw new Error('Not a Fish Data Builder export.');profiles.splice(0,profiles.length,...d.species_profiles);render();$('fStatus').textContent='Imported '+profiles.length+' species profiles.'}catch(e){alert('Import failed: '+e.message)}};r.readAsText(file)};input.click()};
+$('fDeleteAll').onclick=()=>{if(confirm('Delete all saved species profiles?')){profiles.splice(0);render();resetForm()}};render();
 })();
 </script>
 
